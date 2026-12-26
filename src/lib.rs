@@ -6,6 +6,7 @@ mod env_action;
 mod env_process;
 mod env_process_interface;
 mod serdes;
+mod shmem;
 mod synchronization;
 mod timestep;
 
