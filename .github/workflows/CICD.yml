@@ -98,6 +98,7 @@ jobs:
   windows:
     runs-on: ${{ matrix.platform.runner }}
     strategy:
+      fail-fast: false # temporary (hopefully) to debug, TODO remove
       matrix:
         platform:
           - runner: windows-latest
@@ -119,7 +120,21 @@ jobs:
           cache-dependency-path: "**/test_requirements.txt"
       - run: pip install -r test_requirements.txt
       - name: "Build and test"
+        env: # added to debug missing dll TODO remove
+          PYO3_PYTHON: ${{ env.pythonLocation }}\python.exe
+          PYO3_PRINT_CONFIG: "1"
         run: cargo nextest run --workspace --target ${{ matrix.platform.rust-target }} --no-tests pass
+      - name: "Diagnose missing DLL" # added to debug missing dll TODO remove
+        if: failure()
+        run: |
+          Write-Host "PATH: $env:PATH"
+          $exe = Get-ChildItem -Path target -Recurse -Filter "_rlgym_learn-*.exe" | Select-Object -First 1
+          Write-Host "Test exe: $($exe.FullName)"
+          $dumpbin = Get-ChildItem -Path "C:\Program Files\Microsoft Visual Studio" -Recurse -Filter "dumpbin.exe" -ErrorAction SilentlyContinue |
+            Where-Object { $_.FullName -like "*Hostx64\x64*" } | Select-Object -First 1
+          if ($exe -and $dumpbin) { & $dumpbin.FullName /dependents $exe.FullName }
+          Get-ChildItem "$env:pythonLocation\*.dll" -ErrorAction SilentlyContinue
+          Get-ChildItem "C:\Windows\SysWOW64\vcruntime*.dll" -ErrorAction SilentlyContinue
       - name: Build wheels
         uses: PyO3/maturin-action@v1
         with:
