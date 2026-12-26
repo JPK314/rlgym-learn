@@ -15,13 +15,13 @@ enum-kinds = "0.5.1"
 fastrand = "2.2.0"
 indicatif = "0.18.6"
 itertools = "0.13.0"
+memmap2 = "0.9"
 mio = { version = "1.2.2", features = ["net", "os-poll"] }
 numpy = "0.30.0"
 pyany-serde = "0.7.2"
 pyo3 = { version = "0.30.1", features = ["py-clone"] }
 raw_sync = "0.1.5"
 rkyv = { version = "0.8.10", optional = true }
-shared_memory = "0.12.4"
 strum = "0.28.0"
 
 [features]

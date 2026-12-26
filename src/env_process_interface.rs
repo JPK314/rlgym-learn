@@ -24,14 +24,13 @@ use raw_sync::events::Event;
 use raw_sync::events::EventImpl;
 use raw_sync::events::EventInit;
 use raw_sync::events::EventState;
-use shared_memory::Shmem;
-use shared_memory::ShmemConf;
 
 use crate::common::BoundPyAny;
 use crate::common::BoundPyDict;
 use crate::env_action::EnvAction;
 use crate::env_action::append_env_action;
 use crate::serdes::Serdes;
+use crate::shmem::Shmem;
 use crate::synchronization::{drain_socket, get_flink, mio_sendto_byte, recvfrom_byte};
 use crate::timestep::Timestep;
 
@@ -136,15 +135,11 @@ impl EnvProcessInterface {
         let child_addr = recvfrom_byte(&std_parent_socket)?;
         std_parent_socket.set_nonblocking(true)?;
         let mut parent_socket = UdpSocket::from_std(std_parent_socket);
-        let shmem = ShmemConf::new()
-            .size(self.shm_buffer_size)
-            .flink(flink.clone())
-            .create()
-            .map_err(|err| {
-                InvalidStateError::new_err(format!("Unable to create shmem flink {flink}: {err}"))
-            })?;
+        let mut shmem = Shmem::create(&flink, self.shm_buffer_size).map_err(|err| {
+            InvalidStateError::new_err(format!("Unable to create shmem flink {flink}: {err}"))
+        })?;
         let (evt, used_bytes) = unsafe {
-            Event::new(shmem.as_ptr(), true).map_err(|err| {
+            Event::new(shmem.as_mut_ptr(), true).map_err(|err| {
                 InvalidStateError::new_err(format!(
                     "Failed to create event from epi to process {proc_id}: {err}"
                 ))
@@ -278,8 +273,7 @@ impl EnvProcessInterface {
             shared_info_option = None;
         }
 
-        let state_option;
-        if send_state {
+        let state_option = if send_state {
             let state_serde = self.serdes.state_serde_option.as_mut().ok_or_else(|| {
                         InvalidStateError::new_err(
                             "Env process interface sent an env action with send_state = true, but no state serde was provided to use for deserialization"
@@ -287,10 +281,10 @@ impl EnvProcessInterface {
                     })?;
             let state;
             (state, offset) = state_serde.retrieve(py, shm_slice, offset)?;
-            state_option = Some(state);
+            Some(state)
         } else {
-            state_option = None;
-        }
+            None
+        };
 
         Ok((shared_info_option, state_option, offset))
     }

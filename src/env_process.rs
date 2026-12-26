@@ -5,7 +5,6 @@ use pyo3::types::{PyDict, PyTuple};
 use pyo3::{PyAny, Python, intern};
 use raw_sync::Timeout;
 use raw_sync::events::{Event, EventInit};
-use shared_memory::ShmemConf;
 use std::net::SocketAddr;
 use std::net::UdpSocket;
 use std::panic::{AssertUnwindSafe, catch_unwind, resume_unwind};
@@ -15,6 +14,7 @@ use std::time::Duration;
 use crate::common::{BoundPyAny, BoundPyDict};
 use crate::env_action::{EnvAction, retrieve_env_action};
 use crate::serdes::Serdes;
+use crate::shmem::Shmem;
 use crate::synchronization::{get_flink, recvfrom_byte, sendto_byte};
 
 fn sync_with_epi(socket: &UdpSocket, address: SocketAddr) -> PyResult<()> {
@@ -132,7 +132,7 @@ pub fn env_process_fn<'py>(
     let mut shmem;
     let mut attempts = 0;
     loop {
-        match ShmemConf::new().flink(flink.clone()).open().map_err(|err| {
+        match Shmem::open(&flink).map_err(|err| {
             InvalidStateError::new_err(format!(
                 "{proc_id}: Unable to open shmem flink {flink}: {err}"
             ))
@@ -152,7 +152,7 @@ pub fn env_process_fn<'py>(
         }
     }
     let (epi_evt, used_bytes) = unsafe {
-        Event::from_existing(shmem.as_ptr()).map_err(|err| {
+        Event::from_existing(shmem.as_mut_ptr()).map_err(|err| {
             InvalidStateError::new_err(format!("{proc_id}: Failed to get event: {err}"))
         })?
     };
