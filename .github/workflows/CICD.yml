@@ -22,7 +22,7 @@ jobs:
         platform:
           - runner: ubuntu-latest
             target: x86_64
-          - runner: ubuntu-latest
+          - runner: ubuntu-24.04 # needed to avoid 26.04 runner bug (see https://github.com/actions/runner-images/issues/14790)
             target: x86
           - runner: ubuntu-latest
             target: aarch64
@@ -50,7 +50,7 @@ jobs:
           target: ${{ matrix.platform.target }}
           args: --release --out dist --interpreter python-3.10 --interpreter python-3.11 --interpreter python-3.12 --interpreter python-3.13
           sccache: "true"
-          manylinux: auto
+          manylinux: "2_28"
       - name: Upload wheels
         uses: actions/upload-artifact@v4
         with:
@@ -137,7 +137,7 @@ jobs:
     strategy:
       matrix:
         platform:
-          - runner: macos-14
+          - runner: macos-26
             target: aarch64
     steps:
       - uses: actions/checkout@v4
