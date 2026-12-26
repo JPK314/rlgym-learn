@@ -122,7 +122,6 @@ jobs:
       - name: "Build and test"
         env: # added to debug missing dll TODO remove
           PYO3_PYTHON: ${{ env.pythonLocation }}\python.exe
-          PYO3_PRINT_CONFIG: "1"
         run: cargo nextest run --workspace --target ${{ matrix.platform.rust-target }} --no-tests pass
       - name: "Diagnose missing DLL" # added to debug missing dll TODO remove
         if: failure()
