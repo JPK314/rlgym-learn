@@ -7,10 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.0.1] - 2026-12-26
+
 ### Changed
 
-- Fixed crash caused by improper deserialization of shared info serde
--
+- Fixed crash caused by improper deserialization of shared info serde.
+- Updated handshake socket creation to use std `UdpSocket` with blocking for Windows compatibility.
+- Changed from `shared_memory` crate to a custom `Shmem` struct over the `memmap2` crate.
 
 ## [2.0.0] - 2026-08-29
 
